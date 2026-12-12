@@ -237,11 +237,20 @@ test("Schema validation blocks shadow fields, @DocumentId 'id', immutable mutati
     presetsCol.doc("p_spoof").set(validPresetPayload(BOB_UID))
   );
 
-  // Reject interval below safe 20ms bound
+  // Allow 5ms high-speed preset matching PresetBounds (200 CPS max)
+  await assertSucceeds(
+    presetsCol.doc("p_fast_200cps").set({
+      ...validPresetPayload(ALICE_UID),
+      intervalMs: 5,
+      pressDurationMs: 5,
+    })
+  );
+
+  // Reject interval below safe 5ms bound
   await assertFails(
     presetsCol.doc("p_too_fast").set({
       ...validPresetPayload(ALICE_UID),
-      intervalMs: 5,
+      intervalMs: 2,
     })
   );
 

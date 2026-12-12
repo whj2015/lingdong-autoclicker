@@ -45,8 +45,8 @@ service cloud.firestore {
         data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
         data.description is string && data.description.size() <= 200 &&
         data.mode is string && data.mode in ['SINGLE', 'MULTI'] &&
-        data.intervalMs is int && data.intervalMs >= 20 && data.intervalMs <= 60000 &&
-        data.pressDurationMs is int && data.pressDurationMs >= 10 && data.pressDurationMs <= 2000 &&
+        data.intervalMs is int && data.intervalMs >= 5 && data.intervalMs <= 60000 &&
+        data.pressDurationMs is int && data.pressDurationMs >= 5 && data.pressDurationMs <= 2000 &&
         data.randomOffsetPx is int && data.randomOffsetPx >= 0 && data.randomOffsetPx <= 120 &&
         data.randomIntervalJitterMs is int && data.randomIntervalJitterMs >= 0 && data.randomIntervalJitterMs <= 5000 &&
         data.stopMode is string && data.stopMode in ['INFINITE', 'TIMER', 'COUNT'] &&

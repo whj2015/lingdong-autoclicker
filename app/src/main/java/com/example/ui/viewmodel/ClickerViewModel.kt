@@ -380,8 +380,8 @@ class ClickerViewModel(
                     severity = DiagnosticSeverity.WARNING,
                     category = "安全保护",
                     title = "点击间隔触发安全下限保护",
-                    detail = "输入值 ${intervalMs}ms 低于系统流畅阈值，已自动限制为 ${PresetBounds.MIN_INTERVAL_MS}ms (50 CPS)。",
-                    suggestion = "建议将点击间隔保持在 40ms ~ 500ms 以兼顾稳定与省电。"
+                    detail = "输入值 ${intervalMs}ms 低于系统流畅阈值，已自动限制为 ${PresetBounds.MIN_INTERVAL_MS}ms (${PresetBounds.MAX_CPS.toInt()} CPS)。",
+                    suggestion = "建议将点击间隔保持在 10ms ~ 500ms 以兼顾高速响应与系统稳定。"
                 )
             )
         }
@@ -390,7 +390,7 @@ class ClickerViewModel(
     }
 
     fun updateFrequencyCps(cps: Double) {
-        val safeCps = cps.coerceIn(0.1, 50.0)
+        val safeCps = cps.coerceIn(0.1, PresetBounds.MAX_CPS)
         val ms = (1000.0 / safeCps).roundToLong()
             .coerceIn(PresetBounds.MIN_INTERVAL_MS, PresetBounds.MAX_INTERVAL_MS)
         updateIntervalMs(ms)

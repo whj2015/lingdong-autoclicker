@@ -453,7 +453,9 @@ fun StudioScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val quickIntervals = listOf(
-                            25L to "40 CPS",
+                            5L to "200 CPS",
+                            10L to "100 CPS",
+                            20L to "50 CPS",
                             50L to "20 CPS",
                             100L to "10 CPS",
                             250L to "4 CPS",
@@ -469,7 +471,7 @@ fun StudioScreen(
                         }
                     }
 
-                    // Interval Slider (20ms - 2000ms)
+                    // Interval Slider (5ms - 2000ms)
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -487,14 +489,14 @@ fun StudioScreen(
                             )
                         }
                         Slider(
-                            value = activeConfig.intervalMs.coerceIn(20L, 2000L).toFloat(),
+                            value = activeConfig.intervalMs.coerceIn(5L, 2000L).toFloat(),
                             onValueChange = { onUpdateIntervalMs(it.roundToLong()) },
-                            valueRange = 20f..2000f,
+                            valueRange = 5f..2000f,
                             modifier = Modifier.testTag("interval_ms_slider")
                         )
                     }
 
-                    // Frequency (CPS) Sync Slider (1.0 - 50.0 CPS)
+                    // Frequency (CPS) Sync Slider (0.5 - 200.0 CPS)
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -512,14 +514,21 @@ fun StudioScreen(
                             )
                         }
                         Slider(
-                            value = activeConfig.targetCps.toFloat().coerceIn(0.5f, 50f),
+                            value = activeConfig.targetCps.toFloat().coerceIn(0.5f, 200f),
                             onValueChange = { onUpdateFrequencyCps(it.toDouble()) },
-                            valueRange = 0.5f..50f,
+                            valueRange = 0.5f..200f,
                             modifier = Modifier.testTag("frequency_cps_slider")
                         )
+                        if (activeConfig.targetCps > 60.0) {
+                            Text(
+                                text = "超高速提示：实际生效速率受手机刷新率与无障碍通道限制，建议将单次按压调至 5~10ms 减少手势重叠。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
                     }
 
-                    // Press Duration Slider
+                    // Press Duration Slider (5ms - 300ms)
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -537,9 +546,9 @@ fun StudioScreen(
                             )
                         }
                         Slider(
-                            value = activeConfig.pressDurationMs.coerceIn(10L, 300L).toFloat(),
+                            value = activeConfig.pressDurationMs.coerceIn(5L, 300L).toFloat(),
                             onValueChange = { onUpdatePressDurationMs(it.roundToLong()) },
-                            valueRange = 10f..300f
+                            valueRange = 5f..300f
                         )
                     }
                 }

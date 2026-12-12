@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.autoclicker.k7m2px"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
-    versionName = "3.1"
+    versionCode = 6
+    versionName = "3.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

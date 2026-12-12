@@ -10,6 +10,7 @@ import com.example.data.model.ClickPreset
 import com.example.data.model.ClickPulse
 import com.example.data.model.DiagnosticEvent
 import com.example.data.model.DiagnosticSeverity
+import com.example.data.model.PresetBounds
 import com.example.data.model.StarterPresets
 import com.example.engine.ClickEngine
 import com.example.engine.ClickEngineState
@@ -243,7 +244,7 @@ object SystemClickBridge {
                     service.dispatchTap(
                         xPx = tapX,
                         yPx = tapY,
-                        durationMs = config.pressDurationMs.coerceIn(15L, 500L)
+                        durationMs = config.pressDurationMs.coerceIn(PresetBounds.MIN_PRESS_MS, 500L)
                     )
                 }
             },
@@ -273,7 +274,7 @@ object SystemClickBridge {
                     category = "参数校验",
                     title = "无法启动连点引擎",
                     detail = err,
-                    suggestion = "请调整点击间隔 (≥20ms) 或确认至少存在 1 个点击点位。"
+                    suggestion = "请调整点击间隔 (≥${PresetBounds.MIN_INTERVAL_MS}ms) 或确认至少存在 1 个点击点位。"
                 )
             )
         } else if (a11yService == null && context != null) {

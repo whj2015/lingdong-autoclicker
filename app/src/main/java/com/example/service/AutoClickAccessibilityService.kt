@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import com.example.data.model.PresetBounds
 
 class AutoClickAccessibilityService : AccessibilityService() {
 
@@ -36,7 +37,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
     }
 
     fun dispatchTap(xPx: Float, yPx: Float, durationMs: Long = 35L) {
-        val safeDuration = durationMs.coerceIn(10L, 1000L)
+        val safeDuration = durationMs.coerceIn(PresetBounds.MIN_PRESS_MS, 1000L)
         val path = Path().apply {
             moveTo(xPx.coerceAtLeast(1f), yPx.coerceAtLeast(1f))
         }

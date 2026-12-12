@@ -63,7 +63,7 @@ private val onboardingSteps = listOf(
     OnboardingStep(
         badge = "STEP 01 · 频率精调",
         title = "毫秒间隔与点击频率联动",
-        description = "支持 20ms ~ 60000ms 毫秒级自定义间隔，与每秒点击次数 (CPS) 实时双向联动，并可自由切换单点连击或多点循环。",
+        description = "支持 5ms ~ 60000ms 毫秒级自定义间隔（最高 200 CPS），与每秒点击次数实时双向联动，并可自由切换单点连击或多点循环。",
         tip = "小贴士：搭配「定时倒计时」或「定次停止」，到点自动停止更省心。"
     ),
     OnboardingStep(

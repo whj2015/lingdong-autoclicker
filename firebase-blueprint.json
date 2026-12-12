@@ -24,11 +24,11 @@
         },
         "intervalMs": {
           "type": "integer",
-          "description": "Base delay between clicks in milliseconds (20 to 60000)."
+          "description": "Base delay between clicks in milliseconds (5 to 60000)."
         },
         "pressDurationMs": {
           "type": "integer",
-          "description": "Simulated tap hold duration in milliseconds (10 to 2000)."
+          "description": "Simulated tap hold duration in milliseconds (5 to 2000)."
         },
         "randomOffsetPx": {
           "type": "integer",

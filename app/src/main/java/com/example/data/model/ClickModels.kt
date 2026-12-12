@@ -105,7 +105,7 @@ data class ClickPreset(
 ) {
     val clickModeEnum: ClickMode get() = ClickMode.fromRaw(mode)
     val stopModeEnum: StopMode get() = StopMode.fromRaw(stopMode)
-    val targetCps: Double get() = 1000.0 / intervalMs.coerceAtLeast(20L).toDouble()
+    val targetCps: Double get() = 1000.0 / intervalMs.coerceAtLeast(PresetBounds.MIN_INTERVAL_MS).toDouble()
 }
 
 @Keep
@@ -126,9 +126,10 @@ data class UserPreferences(
 }
 
 object PresetBounds {
-    const val MIN_INTERVAL_MS = 20L
+    const val MIN_INTERVAL_MS = 5L
     const val MAX_INTERVAL_MS = 60_000L
-    const val MIN_PRESS_MS = 10L
+    const val MAX_CPS = 200.0
+    const val MIN_PRESS_MS = 5L
     const val MAX_PRESS_MS = 2_000L
     const val MIN_OFFSET_PX = 0L
     const val MAX_OFFSET_PX = 120L
