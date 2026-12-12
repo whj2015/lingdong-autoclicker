@@ -70,6 +70,7 @@ sealed interface UpdateCheckResult {
 }
 
 object GitReleaseUpdater {
+    const val DEFAULT_REPO_SLUG = "whj2015/lingdong-autoclicker"
     private val VALID_SEGMENT = Regex("^[A-Za-z0-9._-]+$")
 
     fun parseRepoInput(raw: String): GitRepoSpec? {

@@ -170,7 +170,7 @@ class ClickerViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = ""
+            initialValue = GitReleaseUpdater.DEFAULT_REPO_SLUG
         )
 
     private val _updateCheckResult = MutableStateFlow<UpdateCheckResult>(UpdateCheckResult.Idle)

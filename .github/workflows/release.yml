@@ -1,0 +1,125 @@
+name: Auto Build & Publish Android Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release 版本标签（留空则自动读取 versionName，如 v3.1）"
+        required: false
+        default: ""
+      release_notes:
+        description: "更新日志说明（可选）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag & check if needed
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -m1 'versionCode' app/build.gradle.kts | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
+
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.tag_name }}" ]]; then
+            TAG="${{ inputs.tag_name }}"
+          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${VERSION_NAME}"
+          fi
+
+          if [[ "$TAG" != v* && "$TAG" != V* ]]; then
+            TAG="v${TAG}"
+          fi
+
+          SHOULD_RELEASE="true"
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref_type }}" == "branch" ]]; then
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "Release $TAG already exists; skipping auto-release on branch push."
+              SHOULD_RELEASE="false"
+            fi
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        if: steps.meta.outputs.should_release == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        if: steps.meta.outputs.should_release == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing keystore & build APK
+        if: steps.meta.outputs.should_release == 'true'
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          mkdir -p dist
+
+          if [[ -n "$RELEASE_KEYSTORE_B64" && -n "$STORE_PASSWORD" && -n "$KEY_PASSWORD" ]]; then
+            echo "$RELEASE_KEYSTORE_B64" | base64 -d > my-upload-key.jks
+            export KEYSTORE_PATH="$(pwd)/my-upload-key.jks"
+            ./gradlew assembleRelease --no-daemon
+            APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          else
+            if [[ -f debug.keystore.base64 ]]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            fi
+            ./gradlew assembleDebug --no-daemon
+            APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          fi
+
+          if [[ -z "$APK_PATH" || ! -f "$APK_PATH" ]]; then
+            echo "APK output not found!"
+            exit 1
+          fi
+
+          OUT_APK="dist/lingdong-autoclicker-${{ steps.meta.outputs.tag }}.apk"
+          cp "$APK_PATH" "$OUT_APK"
+          echo "apk_file=$OUT_APK" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          NOTES="${{ inputs.release_notes }}"
+          if [[ -z "$NOTES" ]]; then
+            NOTES="灵动连点自动构建发布 (${TAG}, Build ${{ steps.meta.outputs.version_code }})"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$apk_file" --clobber
+          else
+            gh release create "$TAG" "$apk_file" \
+              --title "灵动连点 $TAG" \
+              --notes "$NOTES"
+          fi

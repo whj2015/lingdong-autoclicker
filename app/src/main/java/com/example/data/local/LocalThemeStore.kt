@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.firebase.PresetImportResult
 import com.example.data.firebase.PresetJsonCodec
+import com.example.data.update.GitReleaseUpdater
 import com.example.data.model.ClickMode
 import com.example.data.model.ClickPoint
 import com.example.data.model.ClickPreset
@@ -36,7 +37,7 @@ class LocalThemeStore(private val context: Context) {
     private val updateRepoKey = stringPreferencesKey("git_update_repo")
 
     val updateRepoFlow: Flow<String> = context.clickerDataStore.data.map { prefs ->
-        prefs[updateRepoKey].orEmpty()
+        prefs[updateRepoKey]?.takeIf { it.isNotBlank() } ?: GitReleaseUpdater.DEFAULT_REPO_SLUG
     }
 
     val themeModeFlow: Flow<ThemeMode> = context.clickerDataStore.data.map { prefs ->
@@ -146,6 +147,7 @@ class LocalThemeStore(private val context: Context) {
             prefs[onboardingKey] = true
             prefs[opacityKey] = 0.92
             prefs[hideTargetsKey] = true
+            prefs[updateRepoKey] = GitReleaseUpdater.DEFAULT_REPO_SLUG
             if (resetPresetsToo) {
                 val starters = StarterPresets.starterBundle("local")
                     .mapIndexed { idx, p -> p.copy(id = "local_starter_$idx") }
