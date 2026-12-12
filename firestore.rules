@@ -1,0 +1,158 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPointEntry(pt) {
+      return pt is map &&
+        pt.keys().hasAll(['xRatio', 'yRatio', 'delayMs', 'label']) &&
+        pt.keys().hasOnly(['xRatio', 'yRatio', 'delayMs', 'label']) &&
+        pt.xRatio is number && pt.xRatio >= 0.0 && pt.xRatio <= 1.0 &&
+        pt.yRatio is number && pt.yRatio >= 0.0 && pt.yRatio <= 1.0 &&
+        pt.delayMs is int && pt.delayMs >= 0 && pt.delayMs <= 60000 &&
+        pt.label is string && pt.label.size() >= 1 && pt.label.size() <= 24;
+    }
+
+    function isValidClickPreset(data, userId) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.description is string && data.description.size() <= 200 &&
+        data.mode is string && data.mode in ['SINGLE', 'MULTI'] &&
+        data.intervalMs is int && data.intervalMs >= 20 && data.intervalMs <= 60000 &&
+        data.pressDurationMs is int && data.pressDurationMs >= 10 && data.pressDurationMs <= 2000 &&
+        data.randomOffsetPx is int && data.randomOffsetPx >= 0 && data.randomOffsetPx <= 120 &&
+        data.randomIntervalJitterMs is int && data.randomIntervalJitterMs >= 0 && data.randomIntervalJitterMs <= 5000 &&
+        data.stopMode is string && data.stopMode in ['INFINITE', 'TIMER', 'COUNT'] &&
+        data.stopDurationSec is int && data.stopDurationSec >= 1 && data.stopDurationSec <= 86400 &&
+        data.stopCount is int && data.stopCount >= 1 && data.stopCount <= 1000000 &&
+        data.antiDetectEnabled is bool &&
+        data.favorite is bool &&
+        data.points is list && data.points.size() >= 1 && data.points.size() <= 20 &&
+        isValidPointEntry(data.points[0]) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        data.userId == userId &&
+        data.themeMode is string && data.themeMode in ['SYSTEM', 'DARK', 'LIGHT'] &&
+        data.hapticFeedback is bool &&
+        data.soundFeedback is bool &&
+        data.onboardingCompleted is bool &&
+        data.floatingPanelOpacity is number && data.floatingPanelOpacity >= 0.35 && data.floatingPanelOpacity <= 1.0 &&
+        data.hideTargetsInStealth is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-user click configuration presets subcollection
+    match /users/{userId}/presets/{presetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(presetId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(presetId) &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'description', 'mode', 'intervalMs',
+          'pressDurationMs', 'randomOffsetPx', 'randomIntervalJitterMs',
+          'stopMode', 'stopDurationSec', 'stopCount', 'antiDetectEnabled',
+          'favorite', 'points', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'description', 'mode', 'intervalMs',
+          'pressDurationMs', 'randomOffsetPx', 'randomIntervalJitterMs',
+          'stopMode', 'stopDurationSec', 'stopCount', 'antiDetectEnabled',
+          'favorite', 'points', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidClickPreset(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(presetId) &&
+        isValidClickPreset(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Toggle favorite pin
+          incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt']) ||
+          // Action 2: Full or partial preset edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'mode', 'intervalMs',
+            'pressDurationMs', 'randomOffsetPx', 'randomIntervalJitterMs',
+            'stopMode', 'stopDurationSec', 'stopCount', 'antiDetectEnabled',
+            'favorite', 'points', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(presetId);
+    }
+
+    // Per-user cloud preferences subcollection (document id: 'default')
+    match /users/{userId}/preferences/{prefId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(prefId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(prefId) &&
+        prefId == 'default' &&
+        incoming().keys().hasAll([
+          'userId', 'themeMode', 'hapticFeedback', 'soundFeedback',
+          'onboardingCompleted', 'floatingPanelOpacity', 'hideTargetsInStealth',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'themeMode', 'hapticFeedback', 'soundFeedback',
+          'onboardingCompleted', 'floatingPanelOpacity', 'hideTargetsInStealth',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserPreferences(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(prefId) &&
+        prefId == 'default' &&
+        isValidUserPreferences(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Complete onboarding
+          incoming().diff(existing()).affectedKeys().hasOnly(['onboardingCompleted', 'updatedAt']) ||
+          // Action 2: Update preferences or restore defaults
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'themeMode', 'hapticFeedback', 'soundFeedback',
+            'onboardingCompleted', 'floatingPanelOpacity', 'hideTargetsInStealth',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(prefId) && prefId == 'default';
+    }
+  }
+}

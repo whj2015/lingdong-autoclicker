@@ -1,0 +1,81 @@
+<resources>
+    <string name="app_name">灵动连点</string>
+    <string name="accessibility_service_description">灵动连点使用系统无障碍手势分派接口（免 Root），仅在您主动开启桌面悬浮面板并点击开始时，按您设定的坐标、频率与防检测偏移在屏幕执行点击手势，不收集或读取屏幕敏感内容。</string>
+    <string name="overlay_channel_name">灵动连点悬浮窗服务</string>
+    <string name="overlay_notification_title">灵动连点桌面悬浮窗运行中</string>
+    <string name="overlay_notification_body">随时通过桌面悬浮控制面板启停连点或调整靶点位置</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">连点工坊</string>
+    <string name="nav_presets">配置方案</string>
+    <string name="nav_settings">设置诊断</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_title">灵动连点</string>
+    <string name="auth_subtitle">无 Root · 高精度防检测连点与云端方案同步</string>
+    <string name="auth_feature_sync">云端自动备份与多设备同步配置方案</string>
+    <string name="auth_feature_antidetect">随机坐标偏移与时间抖动防检测引擎</string>
+    <string name="auth_feature_noroot">免 Root 支持桌面悬浮窗与无障碍全局手势点击</string>
+    <string name="auth_sign_in_google">使用 Google 账号登录</string>
+    <string name="auth_signing_in">正在安全登录…</string>
+    <string name="auth_sign_out">退出登录</string>
+
+    <!-- Studio & Engine -->
+    <string name="studio_status_idle">待机就绪</string>
+    <string name="studio_status_running">连点运行中</string>
+    <string name="studio_start">开始连点</string>
+    <string name="studio_stop">停止连点</string>
+    <string name="studio_stealth_hide">隐藏面板</string>
+    <string name="studio_stealth_restore">显示控制面板</string>
+    <string name="studio_stealth_hint">隐身模式已开启 · 点击角落恢复面板</string>
+    <string name="studio_add_point">添加点位</string>
+    <string name="studio_remove_point">移除点位</string>
+    <string name="studio_save_preset">保存为方案</string>
+    <string name="studio_quick_guide">引导动画</string>
+    <string name="studio_mode_single">单点连击</string>
+    <string name="studio_mode_multi">多点循环</string>
+
+    <!-- Parameters -->
+    <string name="param_interval_ms">点击间隔 (ms)</string>
+    <string name="param_frequency_cps">点击频率 (次/秒)</string>
+    <string name="param_press_duration">按压时长 (ms)</string>
+    <string name="param_anti_detect">防检测随机偏移</string>
+    <string name="param_offset_radius">随机坐标偏移半径</string>
+    <string name="param_interval_jitter">随机时间抖动 (±ms)</string>
+    <string name="param_stop_mode">定时停止模式</string>
+    <string name="stop_mode_infinite">手动停止</string>
+    <string name="stop_mode_timer">定时倒计时</string>
+    <string name="stop_mode_count">定次停止</string>
+
+    <!-- Presets & Import/Export -->
+    <string name="presets_title">云端配置方案</string>
+    <string name="presets_new">新建方案</string>
+    <string name="presets_import">导入配置</string>
+    <string name="presets_export_all">导出全部</string>
+    <string name="presets_apply">立即启用</string>
+    <string name="presets_active">当前生效</string>
+    <string name="presets_empty_title">暂无自定义方案</string>
+    <string name="presets_empty_desc">点击下方按钮保存当前参数，或导入其他设备分享的 JSON 配置文件。</string>
+
+    <!-- Settings & Diagnostics -->
+    <string name="settings_theme">外观主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_dark">深色模式</string>
+    <string name="theme_light">浅色模式</string>
+    <string name="settings_floating_panel">悬浮控制面板设置</string>
+    <string name="settings_panel_opacity">控制面板透明度</string>
+    <string name="settings_hide_targets_stealth">隐身时同时隐藏靶点标记</string>
+    <string name="settings_haptic">触感振动反馈</string>
+    <string name="settings_sound">点击提示音</string>
+    <string name="settings_replay_guide">重播配置引导动画</string>
+    <string name="settings_diagnostics">运行状态与报错反馈</string>
+    <string name="settings_restore_defaults">一键恢复所有默认设置</string>
+    <string name="settings_restore_confirm_title">确认恢复默认设置？</string>
+    <string name="settings_restore_confirm_body">此操作将重置点击间隔、防检测偏移、定时停止、主题外观及悬浮面板透明度，并恢复内置推荐方案。</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">删除</string>
+    <string name="action_copy">复制</string>
+    <string name="action_close">关闭</string>
+</resources>

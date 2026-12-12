@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "ClickPreset": {
+      "title": "ClickPreset",
+      "description": "A user-owned auto-clicker configuration preset with interval, anti-detection jitter/offset, timer stop, and normalized target points.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the parent /users/{userId} path."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the click configuration preset (1-60 chars)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short note describing the usage scenario (0-200 chars)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["SINGLE", "MULTI"],
+          "description": "Click execution mode: single target point or multi-point sequence."
+        },
+        "intervalMs": {
+          "type": "integer",
+          "description": "Base delay between clicks in milliseconds (20 to 60000)."
+        },
+        "pressDurationMs": {
+          "type": "integer",
+          "description": "Simulated tap hold duration in milliseconds (10 to 2000)."
+        },
+        "randomOffsetPx": {
+          "type": "integer",
+          "description": "Anti-detection random spatial offset radius in dp/px units (0 to 120)."
+        },
+        "randomIntervalJitterMs": {
+          "type": "integer",
+          "description": "Anti-detection random interval variance in milliseconds (0 to 5000)."
+        },
+        "stopMode": {
+          "type": "string",
+          "enum": ["INFINITE", "TIMER", "COUNT"],
+          "description": "Auto-stop strategy: manual infinite, countdown timer, or target click count."
+        },
+        "stopDurationSec": {
+          "type": "integer",
+          "description": "Countdown stop duration in seconds (1 to 86400)."
+        },
+        "stopCount": {
+          "type": "integer",
+          "description": "Target number of clicks before automatic stop (1 to 1000000)."
+        },
+        "antiDetectEnabled": {
+          "type": "boolean",
+          "description": "Whether anti-detection spatial offset and timing jitter are active."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether this preset is pinned as a favorite for quick switching."
+        },
+        "points": {
+          "type": "array",
+          "description": "Bounded list (1-20) of normalized target points {xRatio, yRatio, delayMs, label}."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation and update."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "mode",
+        "intervalMs",
+        "pressDurationMs",
+        "randomOffsetPx",
+        "randomIntervalJitterMs",
+        "stopMode",
+        "stopDurationSec",
+        "stopCount",
+        "antiDetectEnabled",
+        "favorite",
+        "points",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User-owned cloud-synced app appearance, floating panel opacity, and onboarding preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["SYSTEM", "DARK", "LIGHT"],
+          "description": "Preferred UI theme mode."
+        },
+        "hapticFeedback": {
+          "type": "boolean",
+          "description": "Enable subtle haptic feedback on controls."
+        },
+        "soundFeedback": {
+          "type": "boolean",
+          "description": "Enable soft acoustic click indicator."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the user has completed the animated setup guide."
+        },
+        "floatingPanelOpacity": {
+          "type": "number",
+          "description": "Floating control panel opacity between 0.35 and 1.0."
+        },
+        "hideTargetsInStealth": {
+          "type": "boolean",
+          "description": "Hide target reticle markers when stealth mode is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation and update."
+        }
+      },
+      "required": [
+        "userId",
+        "themeMode",
+        "hapticFeedback",
+        "soundFeedback",
+        "onboardingCompleted",
+        "floatingPanelOpacity",
+        "hideTargetsInStealth",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/presets/{presetId}": {
+      "schema": {
+        "$ref": "#/entities/ClickPreset"
+      },
+      "description": "Per-user cloud-backed collection of saved auto-clicker configuration presets."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": {
+        "$ref": "#/entities/UserPreferences"
+      },
+      "description": "Per-user cloud-backed app preferences document (prefId = 'default')."
+    }
+  }
+}
