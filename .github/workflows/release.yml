@@ -79,24 +79,51 @@ jobs:
           RELEASE_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           chmod +x ./gradlew
           mkdir -p dist
 
           if [[ -n "$GOOGLE_SERVICES_JSON_B64" && ! -f app/google-services.json ]]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64" | tr -d '[:space:]' | base64 -d > app/google-services.json
           fi
 
           if [[ -n "$RELEASE_KEYSTORE_B64" && -n "$STORE_PASSWORD" && -n "$KEY_PASSWORD" ]]; then
-            echo "$RELEASE_KEYSTORE_B64" | base64 -d > my-upload-key.jks
+            printf '%s' "$RELEASE_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
             export KEYSTORE_PATH="$(pwd)/my-upload-key.jks"
+            if [[ ! -s "$KEYSTORE_PATH" ]]; then
+              echo "Decoded release keystore is empty!"
+              exit 1
+            fi
             ./gradlew assembleRelease --no-daemon
             APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           else
-            if [[ -f debug.keystore.base64 ]]; then
-              base64 -d debug.keystore.base64 > debug.keystore
+            if [[ ! -s debug.keystore ]]; then
+              if [[ -n "$DEBUG_KEYSTORE_B64" ]]; then
+                printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > debug.keystore
+              elif [[ -s debug.keystore.base64 ]]; then
+                printf '%s' "$(cat debug.keystore.base64)" | tr -d '[:space:]' | base64 -d > debug.keystore
+              else
+                echo "debug.keystore.base64 not found; generating standard debug.keystore for debugConfig..."
+                keytool -genkeypair \
+                  -keystore debug.keystore \
+                  -storetype PKCS12 \
+                  -storepass android \
+                  -alias androiddebugkey \
+                  -keypass android \
+                  -keyalg RSA \
+                  -keysize 2048 \
+                  -validity 10000 \
+                  -dname "CN=Android Debug,O=Android,C=US"
+              fi
             fi
+
+            if [[ ! -s debug.keystore ]]; then
+              echo "debug.keystore could not be created!"
+              exit 1
+            fi
+
             ./gradlew assembleDebug --no-daemon
             APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           fi

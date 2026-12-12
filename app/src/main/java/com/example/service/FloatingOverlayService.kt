@@ -191,7 +191,8 @@ class FloatingOverlayService : Service() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(8), dp(10), dp(8), dp(10))
+            minimumWidth = dp(68)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable().apply {
                 setColor(Color.parseColor("#E6111726"))
                 cornerRadius = dp(22).toFloat()
@@ -203,10 +204,17 @@ class FloatingOverlayService : Service() {
         val dragHint = TextView(this).apply {
             text = "≡ 灵动"
             textSize = 11f
+            isSingleLine = true
+            maxLines = 1
+            ellipsize = null
             setTextColor(Color.parseColor("#A2B2C9"))
             gravity = Gravity.CENTER
             contentDescription = "拖动悬浮窗，双击灵动切换回应用"
-            setPadding(dp(8), dp(6), dp(8), dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setPadding(dp(4), dp(6), dp(4), dp(6))
             setOnClickListener {
                 val now = android.os.SystemClock.uptimeMillis()
                 if (now - lastHintTapMs <= 400L) {
@@ -280,6 +288,7 @@ class FloatingOverlayService : Service() {
         attachDragListener(
             view = dragHint,
             params = params,
+            boundsView = container,
             onDragStateChanged = {},
             onMoved = {
                 windowManager.updateViewLayout(container, params)
@@ -530,6 +539,7 @@ class FloatingOverlayService : Service() {
     private fun attachDragListener(
         view: View,
         params: WindowManager.LayoutParams,
+        boundsView: View = view,
         onDragStateChanged: (Boolean) -> Unit,
         onMoved: () -> Unit
     ) {
@@ -558,8 +568,10 @@ class FloatingOverlayService : Service() {
                         moved = true
                     }
                     if (moved) {
-                        params.x = (initialX + dx).coerceIn(0, (screenW - dp(40)).coerceAtLeast(0))
-                        params.y = (initialY + dy).coerceIn(0, (screenH - dp(40)).coerceAtLeast(0))
+                        val boundW = boundsView.width.takeIf { it > 0 } ?: dp(68)
+                        val boundH = boundsView.height.takeIf { it > 0 } ?: dp(46)
+                        params.x = (initialX + dx).coerceIn(0, (screenW - boundW).coerceAtLeast(0))
+                        params.y = (initialY + dy).coerceIn(0, (screenH - boundH).coerceAtLeast(0))
                         onMoved()
                     }
                     true
