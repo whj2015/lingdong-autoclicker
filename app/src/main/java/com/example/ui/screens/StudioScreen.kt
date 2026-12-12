@@ -896,7 +896,7 @@ private fun DesktopOverlayControlCard(
 
             if (allGranted) {
                 Text(
-                    text = "已就绪：开启后可直接回到手机桌面或打开游戏/应用，拖动桌面上的数字靶点并使用悬浮栏启停连点。",
+                    text = "已就绪：开启后可直接切回桌面或打开应用，拖动悬浮数字靶点并使用悬浮栏启停连点；双击悬浮框顶部「≡ 灵动」可随时切回应用。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

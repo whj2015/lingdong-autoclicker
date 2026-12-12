@@ -75,6 +75,7 @@ import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import com.example.data.update.UpdateCheckResult
 import com.example.ui.auth.GoogleSignInActionButton
+import com.example.ui.auth.isFirebaseAuthAvailable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -104,6 +105,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val cloudBackupSupported = remember(context) { isFirebaseAuthAvailable(context) }
     var showResetDialog by remember { mutableStateOf(false) }
     var resetCloudPresetsToo by remember { mutableStateOf(false) }
     var copiedNotice by remember { mutableStateOf(false) }
@@ -418,7 +420,7 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.auth_sign_out))
                         }
-                    } else {
+                    } else if (cloudBackupSupported) {
                         GoogleSignInActionButton(
                             label = "登录 Google 账号开启云端备份",
                             onAuthSuccess = onAuthSuccess,

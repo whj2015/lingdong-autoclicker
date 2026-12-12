@@ -60,6 +60,7 @@ import com.example.data.model.StarterPresets
 import com.example.data.model.ThemeMode
 import com.example.data.update.UpdateCheckResult
 import com.example.ui.auth.attemptAutoSignIn
+import com.example.ui.auth.isFirebaseAuthAvailable
 import com.example.ui.auth.signOutUser
 import com.example.ui.components.OnboardingOverlay
 import com.example.ui.screens.PresetsScreen
@@ -110,25 +111,34 @@ private fun AppRoot(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val firebaseReady = remember(context) { isFirebaseAuthAvailable(context) }
+    var currentUser by remember {
+        mutableStateOf(if (firebaseReady) Firebase.auth.currentUser else null)
+    }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    DisposableEffect(firebaseReady) {
+        if (!firebaseReady) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose { Firebase.auth.removeAuthStateListener(listener) }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     // Silent background auto-sign-in for returning users; never blocks guest access
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = { currentUser = Firebase.auth.currentUser },
-            onUnauthenticated = { /* Stay in guest/local mode seamlessly */ },
-            scope = scope
-        )
+    LaunchedEffect(firebaseReady) {
+        if (firebaseReady) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                onUnauthenticated = { /* Stay in guest/local mode seamlessly */ },
+                scope = scope
+            )
+        }
     }
 
     val user = currentUser
@@ -139,7 +149,9 @@ private fun AppRoot(
             userEmail = user?.email.orEmpty(),
             localThemeMode = localThemeMode,
             localThemeStore = localThemeStore,
-            onAuthRefresh = { currentUser = Firebase.auth.currentUser }
+            onAuthRefresh = {
+                currentUser = if (firebaseReady) Firebase.auth.currentUser else null
+            }
         )
     }
 }
@@ -367,7 +379,7 @@ private fun ClickerAppShell(
                                     onAuthError = viewModel::reportAuthError,
                                     onSignOut = {
                                         viewModel.stopClicking()
-                                        signOutUser(credentialManager, scope)
+                                        signOutUser(context, credentialManager, scope)
                                     }
                                 )
                             }

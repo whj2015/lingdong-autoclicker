@@ -72,6 +72,7 @@ import com.example.data.model.ClickPreset
 import com.example.data.model.DiagnosticEvent
 import com.example.data.model.DiagnosticSeverity
 import com.example.ui.auth.GoogleSignInActionButton
+import com.example.ui.auth.isFirebaseAuthAvailable
 import com.example.ui.viewmodel.UiState
 import java.util.Locale
 import java.util.UUID
@@ -105,6 +106,7 @@ fun PresetsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val cloudBackupSupported = remember(context) { isFirebaseAuthAvailable(context) }
     var selectedFilter by remember { mutableStateOf(PresetFilter.ALL) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
@@ -234,14 +236,14 @@ fun PresetsScreen(
                         }
                     }
 
-                    if (!isSignedIn) {
+                    if (!isSignedIn && cloudBackupSupported) {
                         GoogleSignInActionButton(
                             label = "登录 Google 账号备份方案（可选）",
                             onAuthSuccess = onAuthSuccess,
                             onAuthError = onAuthError,
                             testTag = "presets_google_sign_in_button"
                         )
-                    } else {
+                    } else if (isSignedIn) {
                         OutlinedButton(
                             onClick = onSyncLocalToCloud,
                             modifier = Modifier
