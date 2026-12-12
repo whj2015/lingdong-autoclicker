@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Resolve release tag & check if needed
         id: meta
@@ -143,15 +145,52 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
+          VERSION_NO_V="${TAG#v}"
+          VERSION_NO_V="${VERSION_NO_V#V}"
           NOTES="${{ inputs.release_notes }}"
-          if [[ -z "$NOTES" ]]; then
-            NOTES="灵动连点自动构建发布 (${TAG}, Build ${{ steps.meta.outputs.version_code }})"
+          NOTES_FILE=$(mktemp)
+          if [[ -n "$NOTES" ]]; then
+            printf '%s\n' "$NOTES" > "$NOTES_FILE"
+          else
+            CHANGELOG_SECTION=""
+            if [[ -f CHANGELOG.md ]]; then
+              CHANGELOG_SECTION=$(awk -v tag="$TAG" -v ver="$VERSION_NO_V" '
+                $1 == "##" {
+                  hdr = $2; gsub(/^\[|\]$/, "", hdr)
+                  if (hdr == tag || hdr == ver) { in_sec=1; next }
+                  else if (in_sec) { exit }
+                }
+                in_sec { print }
+              ' CHANGELOG.md | sed -e '/./,$!d' -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')
+            fi
+
+            PREV_TAG=$(gh release list --limit 20 --json tagName -q '.[].tagName' | grep -vxF "$TAG" | head -n 1 || true)
+            COMMIT_LOG=""
+            if [[ -n "$PREV_TAG" ]] && git rev-parse -q --verify "refs/tags/$PREV_TAG" >/dev/null 2>&1; then
+              COMMIT_LOG=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"- %s (%h)" || true)
+            fi
+            if [[ -z "$COMMIT_LOG" ]]; then
+              COMMIT_LOG=$(git log -n 10 --no-merges --pretty=format:"- %s (%h)" || true)
+            fi
+
+            {
+              printf '### 版本信息\n'
+              printf -- '- 版本：`%s` (Build `%s`)\n' "$TAG" "${{ steps.meta.outputs.version_code }}"
+              if [[ -n "$CHANGELOG_SECTION" ]]; then
+                printf '\n### 更新内容\n%s\n' "$CHANGELOG_SECTION"
+              fi
+              if [[ -n "$COMMIT_LOG" ]]; then
+                printf '\n### 提交记录\n%s\n' "$COMMIT_LOG"
+              fi
+            } > "$NOTES_FILE"
           fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "灵动连点 $TAG" --notes-file "$NOTES_FILE"
             gh release upload "$TAG" "$apk_file" --clobber
           else
             gh release create "$TAG" "$apk_file" \
               --title "灵动连点 $TAG" \
-              --notes "$NOTES"
+              --notes-file "$NOTES_FILE"
           fi
+          rm -f "$NOTES_FILE"
